@@ -1,0 +1,785 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KIZUNA - 見守り ダッシュボード</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --card: #ffffff;
+      --text: #1f2933;
+      --muted: #52616b;
+      --border: #e2e8f0;
+      --accent: #2b6cb0;
+      --green: #2f855a;
+      --orange: #c05621;
+      --danger: #c53030;
+      --yellow: #d69e2e;
+      --light-blue: #4299e1;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: "Noto Sans JP", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.6;
+      padding-bottom: 80px;
+    }
+    .app {
+      max-width: 440px;
+      margin: 0 auto;
+      padding: 16px;
+      background: #f5f6f8;
+      min-height: 100vh;
+    }
+    header {
+      background: #fff;
+      padding: 16px;
+      margin: -16px -16px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    h1 {
+      font-size: 24px;
+      font-weight: 800;
+      margin: 0;
+      color: var(--text);
+    }
+    .subtitle {
+      font-size: 16px;
+      font-weight: 700;
+      margin-top: 4px;
+      color: var(--text);
+    }
+    
+    /* ダッシュボード画面 */
+    .dashboard-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .dashboard-card {
+      background: #fff;
+      border-radius: 16px;
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    }
+    .dashboard-icon {
+      width: 64px;
+      height: 64px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 32px;
+      margin-bottom: 12px;
+    }
+    .dashboard-icon.green { background: var(--green); }
+    .dashboard-icon.blue { background: var(--accent); }
+    .dashboard-icon.orange { background: var(--orange); }
+    .dashboard-value {
+      font-size: 28px;
+      font-weight: 800;
+      margin: 8px 0 4px;
+      color: var(--text);
+    }
+    .dashboard-label {
+      font-size: 13px;
+      color: var(--muted);
+      text-align: center;
+    }
+    
+    /* リスト画面 */
+    .person-card {
+      background: #fff;
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+      position: relative;
+    }
+    .person-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      margin-bottom: 12px;
+    }
+    .person-name {
+      font-size: 20px;
+      font-weight: 800;
+      margin-bottom: 4px;
+    }
+    .person-info {
+      font-size: 13px;
+      color: var(--muted);
+    }
+    .person-badges {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-top: 8px;
+    }
+    .badge {
+      padding: 4px 10px;
+      border-radius: 12px;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .badge.danger { background: #fed7d7; color: var(--danger); }
+    .badge.warning { background: #feebc8; color: var(--orange); }
+    .badge.info { background: #bee3f8; color: var(--light-blue); }
+    .person-stats {
+      margin-top: 12px;
+      font-size: 13px;
+      color: var(--muted);
+      line-height: 1.8;
+    }
+    .chevron {
+      position: absolute;
+      right: 16px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--muted);
+      font-size: 18px;
+    }
+    
+    /* 個人詳細画面 */
+    .detail-header {
+      background: #f7fafc;
+      padding: 20px 16px;
+      margin: -16px -16px 20px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    .profile-img {
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      background: #e2e8f0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 32px;
+      flex-shrink: 0;
+    }
+    .profile-name {
+      font-size: 22px;
+      font-weight: 800;
+      margin-bottom: 4px;
+    }
+    .chart-section {
+      background: #fff;
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    }
+    .chart-tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+    .chart-tab {
+      padding: 8px 16px;
+      border-radius: 20px;
+      background: #edf2f7;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 700;
+      border: none;
+      cursor: pointer;
+    }
+    .chart-tab.active {
+      background: var(--accent);
+      color: #fff;
+    }
+    .chart-container {
+      height: 200px;
+      position: relative;
+      margin-top: 20px;
+    }
+    .chart-bars {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-around;
+      height: 160px;
+      gap: 8px;
+    }
+    .chart-bar {
+      flex: 1;
+      background: #bee3f8;
+      border-radius: 4px 4px 0 0;
+      position: relative;
+      min-width: 20px;
+    }
+    .chart-bar.active {
+      background: var(--accent);
+    }
+    .chart-bar-value {
+      position: absolute;
+      top: -20px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+    .chart-labels {
+      display: flex;
+      justify-content: space-around;
+      margin-top: 8px;
+      font-size: 11px;
+      color: var(--muted);
+    }
+    .activity-summary {
+      background: #fff;
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    }
+    .activity-item {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+    }
+    .activity-item:last-child {
+      margin-bottom: 0;
+    }
+    .activity-label {
+      font-size: 14px;
+      color: var(--muted);
+    }
+    .activity-value {
+      font-size: 16px;
+      font-weight: 700;
+    }
+    .memo-section {
+      background: #fff;
+      border-radius: 16px;
+      padding: 16px;
+      margin-bottom: 12px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    }
+    .memo-title {
+      font-size: 14px;
+      font-weight: 700;
+      margin-bottom: 8px;
+      color: var(--text);
+    }
+    .memo-content {
+      font-size: 14px;
+      color: var(--muted);
+      margin-bottom: 16px;
+      line-height: 1.6;
+    }
+    .memo-date {
+      font-size: 12px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+    .memo-divider {
+      height: 1px;
+      background: var(--border);
+      margin: 16px 0;
+    }
+    .comment-section {
+      background: #fff;
+      border-radius: 16px;
+      padding: 16px;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+    }
+    .comment-input {
+      width: 100%;
+      min-height: 100px;
+      padding: 12px;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      font-size: 14px;
+      font-family: inherit;
+      resize: vertical;
+      margin-bottom: 12px;
+    }
+    .comment-btn {
+      width: 100%;
+      padding: 14px;
+      background: #718096;
+      color: #fff;
+      border: none;
+      border-radius: 12px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    
+    /* ナビゲーション */
+    .nav-tabs {
+      position: fixed;
+      bottom: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100%;
+      max-width: 440px;
+      background: #fff;
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: space-around;
+      padding: 12px 0;
+      box-shadow: 0 -2px 8px rgba(0,0,0,0.05);
+    }
+    .nav-tab {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      padding: 8px 16px;
+      border: none;
+      background: none;
+      cursor: pointer;
+      color: var(--muted);
+      font-size: 11px;
+    }
+    .nav-tab.active {
+      color: var(--accent);
+    }
+    .nav-icon {
+      font-size: 20px;
+    }
+    
+    /* 画面切り替え */
+    .view {
+      display: none;
+    }
+    .view.active {
+      display: block;
+    }
+    
+    /* 戻るボタン */
+    .back-btn {
+      background: none;
+      border: none;
+      font-size: 18px;
+      color: var(--accent);
+      cursor: pointer;
+      padding: 4px 8px;
+      margin-bottom: 12px;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <!-- ダッシュボード画面 -->
+    <div class="view active" id="dashboardView">
+      <header>
+        <h1>KIZUNA -</h1>
+        <div class="subtitle">見守り</div>
+        <div class="subtitle">ダッシュボード</div>
+      </header>
+      
+      <div class="dashboard-grid">
+        <div class="dashboard-card">
+          <div class="dashboard-icon green">😊</div>
+          <div class="dashboard-value">2</div>
+          <div class="dashboard-label">見守り対象</div>
+        </div>
+        <div class="dashboard-card">
+          <div class="dashboard-icon blue">🌡️</div>
+          <div class="dashboard-value">23.6°C</div>
+          <div class="dashboard-label">平均室温</div>
+        </div>
+        <div class="dashboard-card">
+          <div class="dashboard-icon blue">📈</div>
+          <div class="dashboard-value">活動量</div>
+          <div class="dashboard-label">活動量</div>
+        </div>
+        <div class="dashboard-card">
+          <div class="dashboard-icon orange">⚠️</div>
+          <div class="dashboard-value">1</div>
+          <div class="dashboard-label">異常通知</div>
+        </div>
+      </div>
+    </div>
+    
+    <!-- リスト画面 -->
+    <div class="view" id="listView">
+      <header>
+        <h1>見守り対象者</h1>
+      </header>
+      
+      <div class="person-card" data-person="A">
+        <div class="person-header">
+          <div>
+            <div class="person-name">A</div>
+            <div class="person-info">65歳 / 南仙北二丁目-26-1</div>
+          </div>
+          <span class="chevron">›</span>
+        </div>
+        <div class="person-badges">
+          <span class="badge info">歩数↓</span>
+        </div>
+        <div class="person-stats">
+          対話:7回 / 投稿:3回(3日)<br>
+          先月平均:9878歩 / 今月:8791歩
+        </div>
+      </div>
+      
+      <div class="person-card" data-person="B">
+        <div class="person-header">
+          <div>
+            <div class="person-name">B</div>
+            <div class="person-info">90歳 / 南仙北二丁目1-6</div>
+          </div>
+          <span class="chevron">›</span>
+        </div>
+        <div class="person-badges">
+          <span class="badge danger">3日間無反応</span>
+          <span class="badge warning">バッテリー30%</span>
+        </div>
+        <div class="person-stats">
+          対話:3回 / 投稿:1回(3日)<br>
+          先月平均:4356歩 / 今月:3487歩
+        </div>
+      </div>
+      
+      <div class="person-card" data-person="C">
+        <div class="person-header">
+          <div>
+            <div class="person-name">C</div>
+            <div class="person-info">80歳 / 南仙北二丁目3-2</div>
+          </div>
+          <span class="chevron">›</span>
+        </div>
+        <div class="person-badges">
+          <span class="badge warning">バッテリー27%</span>
+          <span class="badge info">歩数↓</span>
+        </div>
+        <div class="person-stats">
+          対話:0回 / 投稿:2回(3日)<br>
+          先月平均:2435歩 / 今月:1930歩
+        </div>
+      </div>
+      
+      <div class="person-card" data-person="D">
+        <div class="person-header">
+          <div>
+            <div class="person-name">D</div>
+            <div class="person-info">75歳 / 南仙北二丁目4-22</div>
+          </div>
+          <span class="chevron">›</span>
+        </div>
+        <div class="person-badges"></div>
+        <div class="person-stats">
+          対話:13回 / 投稿:5回(3日)<br>
+          先月平均:4533歩 / 今月:3791歩
+        </div>
+      </div>
+      
+      <div class="person-card" data-person="E">
+        <div class="person-header">
+          <div>
+            <div class="person-name">E</div>
+            <div class="person-info">77歳 / 南仙北二丁目3-11</div>
+          </div>
+          <span class="chevron">›</span>
+        </div>
+        <div class="person-badges">
+          <span class="badge danger">3日間無反応</span>
+        </div>
+        <div class="person-stats">
+          対話:— / 投稿:—(3日)<br>
+          先月平均:— / 今月:—
+        </div>
+      </div>
+    </div>
+    
+    <!-- 個人詳細画面 -->
+    <div class="view" id="detailView">
+      <button class="back-btn" onclick="showView('listView')">← 戻る</button>
+      
+      <div class="detail-header">
+        <div class="profile-img">👤</div>
+        <div>
+          <div class="profile-name" id="detailName">A さん</div>
+        </div>
+      </div>
+      
+      <div class="chart-section">
+        <div style="font-size: 16px; font-weight: 700; margin-bottom: 12px;">歩数の推移</div>
+        <div class="chart-tabs">
+          <button class="chart-tab active" data-period="7">7日</button>
+          <button class="chart-tab" data-period="30">30日</button>
+          <button class="chart-tab" data-period="90">90日</button>
+        </div>
+        <div class="chart-container">
+          <div class="chart-bars" id="chartBars"></div>
+          <div class="chart-labels" id="chartLabels"></div>
+        </div>
+      </div>
+      
+      <div class="activity-summary">
+        <div class="activity-item">
+          <span class="activity-label">今日</span>
+          <span class="activity-value" id="todaySteps">8,791歩</span>
+        </div>
+        <div class="person-badges" style="margin-top: 8px;" id="detailBadges"></div>
+        <div class="activity-item" style="margin-top: 12px;">
+          <span class="activity-label">先週平均</span>
+          <span class="activity-value" id="lastWeekSteps">9878歩</span>
+        </div>
+        <div class="activity-item">
+          <span class="activity-label">歩数</span>
+          <span class="badge info">歩数↓</span>
+        </div>
+      </div>
+      
+      <div class="memo-section">
+        <div class="memo-title">家族からのメモ</div>
+        <div class="memo-content" id="familyMemo">最近気分が落ち込んでいるように見えます。</div>
+        <div class="memo-date">4/23</div>
+        <div class="memo-divider"></div>
+        <div class="memo-title">ケア担当からのメモ</div>
+        <div class="memo-content" id="careMemo">通院が必要かもしれません。</div>
+        <div class="memo-date">4/20</div>
+      </div>
+      
+      <div class="comment-section">
+        <div class="memo-title">民生委員のコメント</div>
+        <textarea class="comment-input" placeholder="コメントを入力してください。"></textarea>
+        <button class="comment-btn">登録</button>
+      </div>
+    </div>
+    
+    <!-- ナビゲーション -->
+    <div class="nav-tabs">
+      <button class="nav-tab active" onclick="showView('dashboardView')">
+        <span class="nav-icon">📊</span>
+        <span>ダッシュボード</span>
+      </button>
+      <button class="nav-tab" onclick="showView('listView')">
+        <span class="nav-icon">👥</span>
+        <span>対象者</span>
+      </button>
+    </div>
+  </div>
+  
+  <script>
+    // データ定義（PC版と同じ）
+    const personData = {
+      'A': {
+        name: 'A',
+        age: 65,
+        address: '南仙北二丁目-26-1',
+        dialogue: 7,
+        post: 3,
+        battery: 64,
+        lastMonthSteps: 9878,
+        thisMonthSteps: 8791,
+        noResponse: false,
+        events: 10,
+        familyMemo: '最近気分が落ち込んでいるように見えます。',
+        familyMemoDate: '4/23',
+        careMemo: '通院が必要かもしれません。',
+        careMemoDate: '4/20',
+        steps: [6200, 6800, 6900, 7500, 8200, 8791],
+        stepLabels: ['土', '水', '木', '木', '金', '金'],
+        todaySteps: 8791,
+        lastWeekAvg: 9878,
+        badges: ['歩数↓']
+      },
+      'B': {
+        name: 'B',
+        age: 90,
+        address: '南仙北二丁目1-6',
+        dialogue: 3,
+        post: 1,
+        battery: 30,
+        lastMonthSteps: 4356,
+        thisMonthSteps: 3487,
+        noResponse: true,
+        events: 17,
+        familyMemo: '',
+        careMemo: '',
+        steps: [3000, 3200, 3400, 3300, 3500, 3487],
+        stepLabels: ['土', '水', '木', '木', '金', '金'],
+        todaySteps: 3487,
+        lastWeekAvg: 4356,
+        badges: ['3日間無反応', 'バッテリー30%']
+      },
+      'C': {
+        name: 'C',
+        age: 80,
+        address: '南仙北二丁目3-2',
+        dialogue: 0,
+        post: 2,
+        battery: 27,
+        lastMonthSteps: 2435,
+        thisMonthSteps: 1930,
+        noResponse: false,
+        events: 8,
+        familyMemo: '',
+        careMemo: '元気に体操、少し膝が痛そう、通院を提案すべきか?',
+        careMemoDate: '4/20',
+        steps: [2000, 2100, 1900, 1950, 2000, 1930],
+        stepLabels: ['土', '水', '木', '木', '金', '金'],
+        todaySteps: 1930,
+        lastWeekAvg: 2435,
+        badges: ['バッテリー27%', '歩数↓']
+      },
+      'D': {
+        name: 'D',
+        age: 75,
+        address: '南仙北二丁目4-22',
+        dialogue: 13,
+        post: 5,
+        battery: 47,
+        lastMonthSteps: 4533,
+        thisMonthSteps: 3791,
+        noResponse: false,
+        events: 10,
+        familyMemo: '情報共有したい',
+        careMemo: '',
+        steps: [4000, 3800, 3700, 3750, 3800, 3791],
+        stepLabels: ['土', '水', '木', '木', '金', '金'],
+        todaySteps: 3791,
+        lastWeekAvg: 4533,
+        badges: []
+      },
+      'E': {
+        name: 'E',
+        age: 77,
+        address: '南仙北二丁目3-11',
+        dialogue: null,
+        post: null,
+        battery: null,
+        lastMonthSteps: null,
+        thisMonthSteps: null,
+        noResponse: true,
+        events: 2,
+        familyMemo: '最近お出かけが少ない',
+        careMemo: '',
+        steps: [],
+        stepLabels: [],
+        todaySteps: null,
+        lastWeekAvg: null,
+        badges: ['3日間無反応']
+      }
+    };
+    
+    let currentPerson = 'A';
+    
+    // 画面切り替え
+    function showView(viewId) {
+      document.querySelectorAll('.view').forEach(v => v.classList.remove('active'));
+      document.getElementById(viewId).classList.add('active');
+      
+      // ナビゲーションタブの更新
+      document.querySelectorAll('.nav-tab').forEach(tab => {
+        if (tab.onclick && tab.onclick.toString().includes(viewId)) {
+          tab.classList.add('active');
+        } else {
+          tab.classList.remove('active');
+        }
+      });
+    }
+    
+    // 個人詳細を表示
+    function showDetail(personId) {
+      currentPerson = personId;
+      const person = personData[personId];
+      
+      document.getElementById('detailName').textContent = person.name + ' さん';
+      document.getElementById('todaySteps').textContent = person.todaySteps ? person.todaySteps.toLocaleString() + '歩' : '—';
+      document.getElementById('lastWeekSteps').textContent = person.lastWeekAvg ? person.lastWeekAvg.toLocaleString() + '歩' : '—';
+      
+      // メモ
+      document.getElementById('familyMemo').textContent = person.familyMemo || '';
+      document.getElementById('careMemo').textContent = person.careMemo || '';
+      
+      // バッジ
+      const badgeContainer = document.getElementById('detailBadges');
+      badgeContainer.innerHTML = '';
+      person.badges.forEach(badge => {
+        let badgeClass = 'info';
+        if (badge.includes('無反応')) badgeClass = 'danger';
+        else if (badge.includes('バッテリー')) badgeClass = 'warning';
+        const badgeEl = document.createElement('span');
+        badgeEl.className = `badge ${badgeClass}`;
+        badgeEl.textContent = badge;
+        badgeContainer.appendChild(badgeEl);
+      });
+      
+      // グラフ
+      renderChart(person.steps, person.stepLabels);
+      
+      showView('detailView');
+    }
+    
+    // グラフ描画
+    function renderChart(steps, labels) {
+      if (!steps || steps.length === 0) {
+        document.getElementById('chartBars').innerHTML = '<div style="text-align:center;color:var(--muted);padding:40px;">データなし</div>';
+        document.getElementById('chartLabels').innerHTML = '';
+        return;
+      }
+      
+      const maxSteps = Math.max(...steps, 10000);
+      const chartBars = document.getElementById('chartBars');
+      const chartLabels = document.getElementById('chartLabels');
+      
+      chartBars.innerHTML = '';
+      chartLabels.innerHTML = '';
+      
+      steps.forEach((step, idx) => {
+        const height = (step / maxSteps) * 100;
+        const isLast = idx === steps.length - 1;
+        
+        const bar = document.createElement('div');
+        bar.className = `chart-bar ${isLast ? 'active' : ''}`;
+        bar.style.height = `${height}%`;
+        
+        const value = document.createElement('div');
+        value.className = 'chart-bar-value';
+        value.textContent = step.toLocaleString();
+        bar.appendChild(value);
+        
+        chartBars.appendChild(bar);
+        
+        const label = document.createElement('div');
+        label.textContent = labels[idx] || '';
+        chartLabels.appendChild(label);
+      });
+    }
+    
+    // イベントリスナー
+    document.querySelectorAll('.person-card').forEach(card => {
+      card.addEventListener('click', () => {
+        const personId = card.dataset.person;
+        showDetail(personId);
+      });
+    });
+    
+    document.querySelectorAll('.chart-tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.chart-tab').forEach(t => t.classList.remove('active'));
+        tab.classList.add('active');
+        // 期間切り替えの処理（今回は7日のみ実装）
+        const person = personData[currentPerson];
+        renderChart(person.steps, person.stepLabels);
+      });
+    });
+  </script>
+</body>
+</html>
+
+
+
+
+
+
